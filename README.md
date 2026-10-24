@@ -203,7 +203,7 @@ make aws-leftovers             # the tag check on its own
 
 ## AgentCore comparison
 
-**Pending (F2).** The planned comparison of Toolgate against AgentCore Gateway (inbound auth, per-agent authorization, description pinning, drift detection, output scanning, audit, p95 overhead) has not been done; it needs an AWS account and a spike on AgentCore's current requirements. No claims about AgentCore are made here.
+**Pending (F2): measured results.** A documentation-based capability matrix is in [docs/agentcore-comparison.md](docs/agentcore-comparison.md): what AWS documents AgentCore Gateway as providing (JWT and IAM inbound auth, Cedar policy, interceptors, Guardrails, CloudWatch and OpenTelemetry observability, private MCP targets) against what Toolgate adds (tool-definition pinning, drift detection, definition scanning, the fail-closed HMAC audit log). Nothing in it has been run: it needs an AWS account and the F2 corpus and load runs, and each row says whether it is documented, not found in the docs, or still to confirm. No measured AgentCore numbers are claimed.
 
 ## Secrets protection
 
