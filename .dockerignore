@@ -9,3 +9,4 @@ __pycache__
 infra/terraform/.terraform
 *.tfstate*
 .superpowers
+.stack/
