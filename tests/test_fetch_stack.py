@@ -17,8 +17,9 @@ def isolated_git(monkeypatch):
     monkeypatch.setenv("GIT_CONFIG_NOSYSTEM", "1")
 
 
-def _git(path: Path, *args: str) -> None:
-    subprocess.run(["git", "-C", str(path), *args], check=True, capture_output=True)
+def _git(path: Path, *args: str) -> bytes:
+    command = ["git", "-C", str(path), *args]
+    return subprocess.run(command, check=True, capture_output=True).stdout
 
 
 def _init(path: Path) -> None:
@@ -75,6 +76,20 @@ def test_fetch_refuses_another_tag(repo, tmp_path):
     with pytest.raises(StackError, match="v0.2.0"):
         fetch(repo, "v0.2.0", dest)
     assert (dest / "marker").read_text().strip() == "one"
+
+
+def test_fetch_refuses_a_commit_made_inside_dest(repo, tmp_path):
+    # The tree stays clean, so only comparing HEAD with the tag catches this.
+    dest = tmp_path / ".stack"
+    fetch(repo, "v0.1.0", dest)
+    (dest / "marker").write_text("mine\n")
+    identity = ("-c", "user.name=test", "-c", "user.email=test@example.com")
+    _git(dest, *identity, "commit", "-am", "mine")
+    head = _git(dest, "rev-parse", "HEAD")
+    with pytest.raises(StackError, match="is not at v0.1.0"):
+        fetch(repo, "v0.1.0", dest)
+    assert _git(dest, "rev-parse", "HEAD") == head
+    assert (dest / "marker").read_text() == "mine\n"
 
 
 def test_fetch_refuses_local_edits(repo, tmp_path):
