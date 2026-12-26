@@ -151,9 +151,9 @@ Run the smoke test first, and read how to interpret the tables (including why "n
 
 ## Run locally
 
-Requires Docker, Git and [uv](https://docs.astral.sh/uv/). Run every Python command through `uv run` so it uses the repo's `.venv`.
+Requires Docker (Compose 2.20 or later, for `include`), Git and [uv](https://docs.astral.sh/uv/). Run every Python command through `uv run` so it uses the repo's `.venv`.
 
-The mock enterprise API, the MCP servers, the Keycloak realm and the Postgres and Keycloak services live in [insurer-stack](https://github.com/sumanth-jag1995/insurer-stack), pinned to the tag in `stack.version`. Fetch it first; it is cloned into `.stack/` (gitignored), which compose includes.
+The mock enterprise API, the MCP servers, the Keycloak realm and the Postgres and Keycloak services live in [insurer-stack](https://github.com/sumanth-jag1995/insurer-stack), pinned to the tag in `stack.version`. Fetch it first; it is cloned into `.stack/` (gitignored), which compose includes. Run the fetch script again after every pull: it refuses a stale or edited `.stack/`, and a plain `docker compose up` cannot check that.
 
 **Sub-project A: mock enterprise API, three MCP servers, Keycloak.**
 
@@ -164,7 +164,7 @@ uv run python scripts/gen_dev_env.py          # writes .env and the Keycloak rea
 docker compose --env-file .env -f infra/docker-compose.yml up -d --build
 ```
 
-The end-to-end check of this part, `smoke_a.py`, now lives in insurer-stack.
+The end-to-end check of this part, `smoke_a.py`, now lives in insurer-stack and runs only when insurer-stack is started on its own. With Toolgate, use `scripts/smoke_b.py` (below).
 
 The `--env-file .env` flag is required: compose interpolates each container's own secrets from it. MCP endpoints are `http://localhost:810{1,2,3}/mcp`, bound to 127.0.0.1, and need a Keycloak bearer token with the matching audience.
 
@@ -177,12 +177,22 @@ docker compose --env-file .env -f infra/docker-compose.yml up -d --build
 uv run python scripts/smoke_b.py                     # end-to-end check; exits non-zero on failure
 ```
 
-If you already have a `.env` from before the stack moved to insurer-stack, fetch the stack and run the `--add-missing` form: the realm is now written inside `.stack/`. If your `.env` predates sub-project B, run the `--add-missing` form and recreate Keycloak so it re-imports the realm: `docker compose --env-file .env -f infra/docker-compose.yml up -d --force-recreate keycloak`.
+If you already have a `.env` (from before sub-project B, or from before the stack moved to insurer-stack), run the `--add-missing` form before `up`, then recreate Keycloak, which imports the realm only when its container is created: `docker compose --env-file .env -f infra/docker-compose.yml up -d --force-recreate keycloak`. The realm is now written inside `.stack/`, so the generator's `wrote ... infra/keycloak/generated/...` message means that path inside `.stack/`. The old `infra/keycloak/generated/` folder in this repo is unused, holds local secrets, and can be deleted.
 
 - **Pins and approvals.** The lockfile is committed. Run `uv run python scripts/pin_servers.py` only when the MCP servers' tools change. Approving a tool change means `toolgate-pin approve` plus a reviewed commit of `policy/toolgate.lock.json`; the gateway hot-reloads it. List open drift reviews with `docker compose --env-file .env -f infra/docker-compose.yml exec gateway toolgate-gateway reviews`.
 - **Traces.** Grafana is at http://localhost:3000 (anonymous, read-only): Explore, the Tempo data source, service name `toolgate-gateway`.
 
-**Moving to a new stack version.** Change the tag in `stack.version` and the three `tag` entries (`mock-enterprise` and `servicing-agent` in `eval/pyproject.toml`, `toolgate-idp` in `packages/toolgate-gateway/pyproject.toml`), run `uv lock`, remove `.stack/`, then run `uv run python scripts/fetch_stack.py`. The generated realm is removed with `.stack/`, so follow with `uv run python scripts/gen_dev_env.py --add-missing`.
+**Moving to a new stack version.** Change the tag in `stack.version` and the three `tag` entries (`mock-enterprise` and `servicing-agent` in `eval/pyproject.toml`, `toolgate-idp` in `packages/toolgate-gateway/pyproject.toml`), then run these in order. The generator must run before `up`, because Keycloak imports the realm only when its container is created.
+
+```bash
+uv lock
+rm -rf .stack                                        # PowerShell: Remove-Item -Recurse -Force .stack
+uv run python scripts/fetch_stack.py
+uv sync --all-packages --all-extras
+uv run python scripts/gen_dev_env.py --add-missing   # the realm was removed with .stack/
+docker compose --env-file .env -f infra/docker-compose.yml up -d --build
+docker compose --env-file .env -f infra/docker-compose.yml up -d --force-recreate keycloak
+```
 
 **Sub-project D: evaluation.** Needs the stack above and `OPENROUTER_API_KEY` in your shell environment (it is only read by the model client). Free-tier OpenRouter endpoints may log prompts; all data here is synthetic.
 

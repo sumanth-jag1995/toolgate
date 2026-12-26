@@ -3,8 +3,10 @@
     uv run python scripts/gen_dev_env.py                # first run: writes .env
     uv run python scripts/gen_dev_env.py --add-missing  # later: append new keys only
 
-Runs insurer-stack's generator from .stack/ with Toolgate's own env keys and
-Keycloak clients. The realm is written inside .stack/, where compose mounts it.
+Checks .stack/ against stack.version with scripts/fetch_stack.py (which fetches
+it if missing), then runs insurer-stack's generator from there with Toolgate's
+own env keys and Keycloak clients. The realm is written inside .stack/, where
+compose mounts it.
 """
 
 import argparse
@@ -23,16 +25,13 @@ def main(argv: list[str] | None = None) -> int:
         help="keep an existing .env and append only keys new in the example files",
     )
     args = parser.parse_args(argv)
-    generator = _ROOT / ".stack" / "scripts" / "gen_dev_env.py"
-    if not generator.is_file():
-        print(
-            "gen_dev_env: .stack/ is missing; run scripts/fetch_stack.py first",
-            file=sys.stderr,
-        )
-        return 1
+    fetch = [sys.executable, str(_ROOT / "scripts" / "fetch_stack.py")]
+    checked = subprocess.run(fetch, check=False).returncode
+    if checked != 0:
+        return checked
     command = [
         sys.executable,
-        str(generator),
+        str(_ROOT / ".stack" / "scripts" / "gen_dev_env.py"),
         "--extra-env-example",
         str(_ROOT / ".env.example"),
         "--extra-clients",

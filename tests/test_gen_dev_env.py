@@ -4,7 +4,12 @@ The generator itself is tested in insurer-stack.
 """
 
 import json
+import shutil
+import subprocess
+import sys
 from pathlib import Path
+
+import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
 CLIENTS = ROOT / "infra" / "keycloak" / "clients.json"
@@ -81,3 +86,51 @@ def test_env_example_has_gateway_keys_as_placeholders():
 def test_clients_file_has_no_literal_secrets():
     secrets_ = [c["secret"] for c in _clients().values() if "secret" in c]
     assert secrets_ and all(s.startswith("${") and s.endswith("}") for s in secrets_)
+
+
+def _stub_repo(tmp_path: Path, fetch_code: int) -> Path:
+    """A copy of the wrapper next to stub fetch and generator scripts."""
+    root = tmp_path / "repo"
+    (root / "scripts").mkdir(parents=True)
+    (root / ".stack" / "scripts").mkdir(parents=True)
+    shutil.copy(ROOT / "scripts" / "gen_dev_env.py", root / "scripts")
+    (root / "scripts" / "fetch_stack.py").write_text(
+        f"raise SystemExit({fetch_code})\n"
+    )
+    (root / ".stack" / "scripts" / "gen_dev_env.py").write_text(
+        "import json, sys\n"
+        "from pathlib import Path\n"
+        "Path(__file__).with_name('argv.json').write_text(json.dumps(sys.argv[1:]))\n"
+    )
+    return root
+
+
+def _wrapper(root: Path, *args: str) -> subprocess.CompletedProcess:
+    # Run from elsewhere, so the paths cannot depend on the working directory.
+    return subprocess.run(
+        [sys.executable, str(root / "scripts" / "gen_dev_env.py"), *args],
+        cwd=root.parent,
+        check=False,
+    )
+
+
+def test_failed_stack_check_stops_before_the_generator(tmp_path):
+    root = _stub_repo(tmp_path, fetch_code=3)
+    assert _wrapper(root).returncode == 3
+    assert not (root / ".stack" / "scripts" / "argv.json").exists()
+
+
+@pytest.mark.parametrize("extra", [[], ["--add-missing"]])
+def test_generator_gets_toolgate_paths(tmp_path, extra):
+    root = _stub_repo(tmp_path, fetch_code=0)
+    assert _wrapper(root, *extra).returncode == 0
+    argv = json.loads((root / ".stack" / "scripts" / "argv.json").read_text())
+    assert argv == [
+        "--extra-env-example",
+        str(root / ".env.example"),
+        "--extra-clients",
+        str(root / "infra" / "keycloak" / "clients.json"),
+        "--env-out",
+        str(root / ".env"),
+        *extra,
+    ]

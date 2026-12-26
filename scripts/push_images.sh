@@ -11,6 +11,11 @@ REGION="us-east-1"
 DRY=0
 [[ "${1:-}" == "--dry-run" ]] && DRY=1
 
+# Build nothing from a stale or edited .stack/ (a missing one is fetched).
+if ((!DRY)); then
+  uv run --no-project python "$ROOT/scripts/fetch_stack.py"
+fi
+
 # image name -> Dockerfile, relative to context_for <name>
 dockerfile_for() {
   case "$1" in

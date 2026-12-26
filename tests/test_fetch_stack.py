@@ -169,3 +169,43 @@ def test_main_exits_1_with_the_message(monkeypatch, capsys):
 
 def test_stack_version_file_is_a_tag():
     assert read_version(Path(__file__).resolve().parent.parent / "stack.version")
+
+
+def test_missing_git_is_reported_without_removal_advice(tmp_path, monkeypatch):
+    dest = tmp_path / ".stack"
+    dest.mkdir()
+
+    def no_git(*args, **kwargs):
+        raise FileNotFoundError("git not found")
+
+    monkeypatch.setattr(fetch_stack.subprocess, "run", no_git)
+    with pytest.raises(StackError, match="could not run git") as caught:
+        fetch(REPO, "v0.1.0", dest)
+    assert "Remove" not in str(caught.value)
+    assert caught.value.__cause__ is not None
+
+
+def test_dubious_ownership_is_reported_without_removal_advice(tmp_path, monkeypatch):
+    dest = tmp_path / ".stack"
+    dest.mkdir()
+    message = "fatal: detected dubious ownership in repository at 'x'"
+
+    def refused(command, **kwargs):
+        return subprocess.CompletedProcess(command, 128, "", message)
+
+    monkeypatch.setattr(fetch_stack.subprocess, "run", refused)
+    with pytest.raises(StackError, match="dubious ownership") as caught:
+        fetch(REPO, "v0.1.0", dest)
+    assert "Remove" not in str(caught.value)
+    assert "not a Git repository" not in str(caught.value)
+    assert caught.value.__cause__ is not None
+
+
+def test_not_a_repository_keeps_the_message_of_git(tmp_path, monkeypatch):
+    monkeypatch.setenv("GIT_CEILING_DIRECTORIES", str(tmp_path))
+    dest = tmp_path / ".stack"
+    dest.mkdir()
+    with pytest.raises(StackError, match="fatal: not a git repository") as caught:
+        fetch(REPO, "v0.1.0", dest)
+    assert "Remove .stack/" in str(caught.value)
+    assert caught.value.__cause__ is not None

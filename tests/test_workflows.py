@@ -136,3 +136,10 @@ def test_release_tag_matches_version_guard() -> None:
     assert g["env"]["REF_NAME"] == "${{ github.ref_name }}"
     assert "${{" not in g["run"]
     assert "pyproject.toml" in g["run"] and "$REF_NAME" in g["run"]
+
+
+def test_ci_refuses_an_outdated_lockfile():
+    ci = (Path(__file__).resolve().parents[1] / ".github/workflows/ci.yml").read_text(
+        "utf-8"
+    )
+    assert "uv sync --locked --all-packages --all-extras" in ci

@@ -36,6 +36,7 @@ def _git(*args: str) -> str:
     hidden = ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE")
     env = {k: v for k, v in os.environ.items() if k not in hidden}
     env["GIT_TERMINAL_PROMPT"] = "0"  # fail rather than wait for a password
+    env["LC_ALL"] = "C"  # verify() reads Git's messages
     try:
         done = subprocess.run(
             ["git", *args],
@@ -48,7 +49,8 @@ def _git(*args: str) -> str:
     except OSError as exc:
         raise StackError(f"could not run git: {exc}") from exc
     if done.returncode != 0:
-        raise StackError(done.stderr.strip() or f"git exited with {done.returncode}")
+        message = done.stderr.strip() or f"git exited with {done.returncode}"
+        raise StackError(message)
     return done.stdout.strip()
 
 
@@ -56,22 +58,27 @@ def _commit_of(dest: Path, ref: str) -> str:
     return _git("-C", str(dest), "rev-parse", "--verify", f"{ref}^{{commit}}")
 
 
-def _verify(version: str, dest: Path) -> None:
+def verify(version: str, dest: Path) -> None:
     """Check that dest is its own clean repo, checked out at the tag."""
     # Without this check, Git run in a plain folder would answer for the parent repo.
+    not_a_repo = f"{dest} is not a Git repository. {_HINT}"
+    if not dest.is_dir():
+        raise StackError(not_a_repo)
     try:
         top = _git("-C", str(dest), "rev-parse", "--show-toplevel")
-        own_repo = os.path.samefile(top, dest)
-    except StackError:
-        own_repo = False
-    if not own_repo:
-        raise StackError(f"{dest} is not a Git repository. {_HINT}")
+    except StackError as exc:
+        # Removing the folder cures nothing else, such as a missing or refusing Git.
+        if "not a git repository" in str(exc):
+            raise StackError(f"{not_a_repo} ({exc})") from exc
+        raise StackError(f"could not check {dest}: {exc}") from exc
+    if not os.path.samefile(top, dest):
+        raise StackError(not_a_repo)
 
     try:
         head = _commit_of(dest, "HEAD")
         wanted = _commit_of(dest, f"refs/tags/{version}")
     except StackError as exc:
-        raise StackError(f"{dest} has no tag {version}. {_HINT}") from exc
+        raise StackError(f"{dest} has no tag {version}. {_HINT} ({exc})") from exc
     if head != wanted:
         raise StackError(f"{dest} is not at {version}. {_HINT}")
 
@@ -95,11 +102,11 @@ def fetch(repo: str, version: str, dest: Path) -> None:
     An existing dest is never changed or deleted.
     """
     if dest.exists() or dest.is_symlink():
-        _verify(version, dest)
+        verify(version, dest)
         return
     try:
         _git("clone", "--depth", "1", "--branch", version, "--", repo, str(dest))
-        _verify(version, dest)
+        verify(version, dest)
     except BaseException as exc:
         _remove_tree(dest)  # created by this call, and would block the next run
         if isinstance(exc, StackError):

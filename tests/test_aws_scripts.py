@@ -62,7 +62,7 @@ def _calls(bin_dir: Path) -> list[str]:
 
 @pytest.fixture
 def forbidden(tmp_path: Path) -> Path:
-    for n in ("aws", "terraform", "docker"):
+    for n in ("aws", "terraform", "docker", "uv"):
         _fake(tmp_path, n, f'echo "{n} executed" >> "$FAKE_LOG"; exit 99')
     return tmp_path
 
@@ -151,6 +151,7 @@ def test_missing_credentials_message_is_readable(tmp_path: Path):
 def _stateful_fakes(d: Path, repos_exist: bool) -> None:
     _fake(d, "aws", 'echo "aws $*" >> "$FAKE_LOG"; echo pw')
     _fake(d, "docker", 'echo "docker $*" >> "$FAKE_LOG"')
+    _fake(d, "uv", 'echo "uv $*" >> "$FAKE_LOG"')
     exist = "1" if repos_exist else "0"
     body = (
         'echo "terraform $*" >> "$FAKE_LOG"\n'
@@ -305,3 +306,45 @@ def test_dockerignore_excludes_secrets():
 def test_gitignore_ignores_env_variants_but_keeps_example():
     lines = (ROOT / ".gitignore").read_text().splitlines()
     assert ".env.*" in lines and "!.env.example" in lines
+
+
+@pytest.mark.parametrize("script", ["aws_up.sh", "push_images.sh"])
+def test_stack_is_checked_before_terraform(
+    tmp_path: Path, clean_images_file, script: str
+):
+    _stateful_fakes(tmp_path, repos_exist=True)
+    r = _run(script, [], _env(tmp_path, {"IMAGE_TAG": "t1"}))
+    assert r.returncode == 0, r.stderr
+    calls = _calls(tmp_path)
+    check = next(i for i, c in enumerate(calls) if c.endswith("fetch_stack.py"))
+    assert check < next(i for i, c in enumerate(calls) if c.startswith("terraform"))
+
+
+@pytest.mark.parametrize("script", ["aws_up.sh", "push_images.sh"])
+def test_stale_stack_stops_the_script(tmp_path: Path, clean_images_file, script: str):
+    _stateful_fakes(tmp_path, repos_exist=True)
+    _fake(tmp_path, "uv", "exit 3")
+    r = _run(script, [], _env(tmp_path, {"IMAGE_TAG": "t1"}))
+    assert r.returncode == 3, r.stderr
+    assert not any(c.startswith(("terraform", "docker")) for c in _calls(tmp_path))
+
+
+def test_stack_images_build_from_the_stack(tmp_path: Path, clean_images_file):
+    _stateful_fakes(tmp_path, repos_exist=True)
+    r = _run("push_images.sh", [], _env(tmp_path, {"IMAGE_TAG": "t1"}))
+    assert r.returncode == 0, r.stderr
+    built = {}
+    for c in _calls(tmp_path):
+        if c.startswith("docker build"):
+            parts = c.split()
+            image = parts[parts.index("-t") + 1].rsplit("/", 1)[-1]
+            built[image] = (parts[parts.index("-f") + 1], parts[-1])
+    root = built["gateway:t1"][1]
+    assert root.endswith("/" + ROOT.name)
+    for name in ("mock-api", "core-read", "core-write", "comms"):
+        dockerfile, context = built[f"{name}:t1"]
+        assert context == f"{root}/.stack", name
+        assert dockerfile.startswith(f"{context}/services/"), name
+    dockerfile, context = built["toolgate-gateway-base:t1"]
+    assert context == root
+    assert dockerfile == f"{root}/packages/toolgate-gateway/Dockerfile"
