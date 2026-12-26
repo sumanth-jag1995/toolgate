@@ -117,7 +117,9 @@ OpenRouter entries.
 
 Run every command from the repo root, inside the uv-managed `.venv`. The compose
 stack must be up (Keycloak, mock API, the three MCP servers, Postgres), and
-`.env` must hold the client secrets.
+`.env` must hold the client secrets. On a fresh checkout, fetch the pinned stack
+first with `uv run python scripts/fetch_stack.py` (see the
+[top-level README](../README.md#run-locally)).
 
 ```sh
 # 0. Prerequisites. Prints names and ok/missing only, never values.

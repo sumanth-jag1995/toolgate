@@ -33,4 +33,4 @@ packages = ["src/toolgate_gateway"]
 
 [tool.uv.sources]
 toolgate-pin = { workspace = true }
-toolgate-idp = { workspace = true }
+toolgate-idp = { git = "https://github.com/sumanth-jag1995/insurer-stack.git", tag = "v0.1.0", subdirectory = "packages/toolgate-idp" }

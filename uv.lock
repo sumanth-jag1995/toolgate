@@ -10,13 +10,9 @@ resolution-markers = [
 
 [manifest]
 members = [
-    "mock-enterprise",
-    "servicing-agent",
     "toolgate",
     "toolgate-eval",
     "toolgate-gateway",
-    "toolgate-idp",
-    "toolgate-mcp-servers",
     "toolgate-pin",
 ]
 
@@ -1114,7 +1110,7 @@ wheels = [
 [[package]]
 name = "mock-enterprise"
 version = "0.1.0"
-source = { editable = "services/mock-enterprise" }
+source = { git = "https://github.com/sumanth-jag1995/insurer-stack.git?subdirectory=services%2Fmock-enterprise&tag=v0.1.0#0fe678d486ed2a13accba56eb7165439e0e2c652" }
 dependencies = [
     { name = "asyncpg" },
     { name = "faker" },
@@ -1125,19 +1121,6 @@ dependencies = [
     { name = "toolgate-idp" },
     { name = "tzdata" },
     { name = "uvicorn" },
-]
-
-[package.metadata]
-requires-dist = [
-    { name = "asyncpg" },
-    { name = "faker" },
-    { name = "fastapi", specifier = ">=0.143.3" },
-    { name = "pydantic-settings" },
-    { name = "pyjwt", extras = ["crypto"], specifier = ">=2.15.1" },
-    { name = "sqlalchemy", extras = ["asyncio"], specifier = ">=2" },
-    { name = "toolgate-idp", editable = "packages/toolgate-idp" },
-    { name = "tzdata", specifier = ">=2026.5" },
-    { name = "uvicorn", specifier = ">=0.54.0" },
 ]
 
 [[package]]
@@ -2143,7 +2126,7 @@ wheels = [
 [[package]]
 name = "servicing-agent"
 version = "0.1.0"
-source = { editable = "packages/servicing-agent" }
+source = { git = "https://github.com/sumanth-jag1995/insurer-stack.git?subdirectory=packages%2Fservicing-agent&tag=v0.1.0#0fe678d486ed2a13accba56eb7165439e0e2c652" }
 dependencies = [
     { name = "langchain-core" },
     { name = "langchain-openai" },
@@ -2156,17 +2139,6 @@ dependencies = [
 bedrock = [
     { name = "langchain-aws" },
 ]
-
-[package.metadata]
-requires-dist = [
-    { name = "langchain-aws", marker = "extra == 'bedrock'", specifier = ">=1.9.0" },
-    { name = "langchain-core", specifier = ">=1.6.12" },
-    { name = "langchain-openai", specifier = ">=1.7.2" },
-    { name = "langgraph", specifier = ">=1.2.16" },
-    { name = "mcp", specifier = ">=1.30,<2" },
-    { name = "pyyaml", specifier = ">=6.0.3" },
-]
-provides-extras = ["bedrock"]
 
 [[package]]
 name = "six"
@@ -2449,18 +2421,25 @@ dependencies = [
     { name = "uvicorn" },
 ]
 
+[package.optional-dependencies]
+bedrock = [
+    { name = "servicing-agent", extra = ["bedrock"] },
+]
+
 [package.metadata]
 requires-dist = [
     { name = "asyncpg", specifier = ">=0.32.0" },
     { name = "httpx", specifier = ">=0.27" },
-    { name = "mock-enterprise", editable = "services/mock-enterprise" },
+    { name = "mock-enterprise", git = "https://github.com/sumanth-jag1995/insurer-stack.git?subdirectory=services%2Fmock-enterprise&tag=v0.1.0" },
     { name = "pyyaml", specifier = ">=6" },
-    { name = "servicing-agent", editable = "packages/servicing-agent" },
+    { name = "servicing-agent", git = "https://github.com/sumanth-jag1995/insurer-stack.git?subdirectory=packages%2Fservicing-agent&tag=v0.1.0" },
+    { name = "servicing-agent", extras = ["bedrock"], marker = "extra == 'bedrock'", git = "https://github.com/sumanth-jag1995/insurer-stack.git?subdirectory=packages%2Fservicing-agent&tag=v0.1.0" },
     { name = "starlette", specifier = ">=1.8.0" },
     { name = "toolgate-gateway", editable = "packages/toolgate-gateway" },
     { name = "toolgate-pin", editable = "packages/toolgate-pin" },
     { name = "uvicorn", specifier = ">=0.54.0" },
 ]
+provides-extras = ["bedrock"]
 
 [[package]]
 name = "toolgate-gateway"
@@ -2498,7 +2477,7 @@ requires-dist = [
     { name = "pyyaml", specifier = ">=6" },
     { name = "rfc8785", specifier = ">=0.1.4" },
     { name = "starlette", specifier = ">=1.8.0" },
-    { name = "toolgate-idp", editable = "packages/toolgate-idp" },
+    { name = "toolgate-idp", git = "https://github.com/sumanth-jag1995/insurer-stack.git?subdirectory=packages%2Ftoolgate-idp&tag=v0.1.0" },
     { name = "toolgate-pin", editable = "packages/toolgate-pin" },
     { name = "uvicorn", specifier = ">=0.54.0" },
 ]
@@ -2506,42 +2485,10 @@ requires-dist = [
 [[package]]
 name = "toolgate-idp"
 version = "0.1.0"
-source = { editable = "packages/toolgate-idp" }
+source = { git = "https://github.com/sumanth-jag1995/insurer-stack.git?subdirectory=packages%2Ftoolgate-idp&tag=v0.1.0#0fe678d486ed2a13accba56eb7165439e0e2c652" }
 dependencies = [
     { name = "pyjwt", extra = ["crypto"] },
 ]
-
-[package.metadata]
-requires-dist = [{ name = "pyjwt", extras = ["crypto"], specifier = ">=2.15.1" }]
-
-[[package]]
-name = "toolgate-mcp-servers"
-version = "0.1.0"
-source = { editable = "services/mcp-servers" }
-dependencies = [
-    { name = "httpx" },
-    { name = "mcp" },
-    { name = "pydantic-settings" },
-    { name = "pyjwt", extra = ["crypto"] },
-    { name = "toolgate-idp" },
-]
-
-[package.dev-dependencies]
-dev = [
-    { name = "mock-enterprise" },
-]
-
-[package.metadata]
-requires-dist = [
-    { name = "httpx", specifier = ">=0.28.1" },
-    { name = "mcp", specifier = ">=1.12,<2" },
-    { name = "pydantic-settings", specifier = ">=2.16.0" },
-    { name = "pyjwt", extras = ["crypto"], specifier = ">=2.15.1" },
-    { name = "toolgate-idp", editable = "packages/toolgate-idp" },
-]
-
-[package.metadata.requires-dev]
-dev = [{ name = "mock-enterprise", editable = "services/mock-enterprise" }]
 
 [[package]]
 name = "toolgate-pin"

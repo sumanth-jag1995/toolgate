@@ -39,6 +39,9 @@ if ! aws sts get-caller-identity >/dev/null 2>&1; then
   exit 1
 fi
 
+# Apply nothing with a stale or edited .stack/ (a missing one is fetched).
+uv run --no-project python "$ROOT/scripts/fetch_stack.py"
+
 "$TF" -chdir="$TF_DIR" init
 urls="$("$TF" -chdir="$TF_DIR" output -json ecr_repository_urls 2>/dev/null || echo '{}')"
 if ! printf '%s' "$urls" | grep -q '"gateway"'; then
