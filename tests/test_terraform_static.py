@@ -18,7 +18,8 @@ import yaml
 ROOT = Path(__file__).resolve().parents[1]
 TF = ROOT / "infra" / "terraform"
 AGENTS = ("servicing", "claims-intake", "fraud-triage")
-REALM = ROOT / "infra" / "keycloak" / "toolgate-realm.template.json"
+REALM = ROOT / ".stack" / "infra" / "keycloak" / "toolgate-realm.template.json"
+CLIENTS = ROOT / "infra" / "keycloak" / "clients.json"
 
 
 def _read(rel: str) -> str:
@@ -164,7 +165,18 @@ def _tf_map(var_name: str) -> dict[str, set[str]]:
 
 
 def _realm() -> dict:
-    return json.loads(REALM.read_text(encoding="utf-8"))
+    """insurer-stack's realm plus Toolgate's own clients, as the generator renders."""
+    realm = json.loads(REALM.read_text(encoding="utf-8"))
+    realm["clients"] += json.loads(CLIENTS.read_text(encoding="utf-8"))
+    return realm
+
+
+def _compose_services() -> dict:
+    """Services of insurer-stack's Compose file and of Toolgate's, which includes it."""
+    services: dict = {}
+    for rel in (".stack/infra/docker-compose.yml", "infra/docker-compose.yml"):
+        services |= yaml.safe_load((ROOT / rel).read_text("utf-8"))["services"]
+    return services
 
 
 def test_cognito_clients_are_client_credentials_only():
@@ -328,8 +340,7 @@ def _names_in(block: str, section: str) -> set[str]:
 
 
 def test_ecs_mirrors_compose_ports_and_variable_names():
-    compose = yaml.safe_load((ROOT / "infra/docker-compose.yml").read_text("utf-8"))
-    services = compose["services"]
+    services = _compose_services()
     ecs = _ecs()
 
     def compose_port(name: str) -> int:
@@ -451,9 +462,9 @@ def test_cloud_policy_downstreams_match_compose_ports():
     local = load_downstreams(ROOT / "policy" / "gateway.yaml")
     assert {d.server_id for d in cloud} == {d.server_id for d in local}
     ports = {"core-read": 8101, "core-write": 8102, "comms": 8103}
-    compose = yaml.safe_load((ROOT / "infra/docker-compose.yml").read_text("utf-8"))
+    services = _compose_services()
     for name, port in ports.items():
-        assert int(compose["services"][name]["ports"][0].rsplit(":", 1)[1]) == port
+        assert int(services[name]["ports"][0].rsplit(":", 1)[1]) == port
     assert {d.server_id for d in cloud} == set(ports)
     for d in cloud:
         assert d.url == f"http://{d.server_id}.toolgate.local:{ports[d.server_id]}/mcp"

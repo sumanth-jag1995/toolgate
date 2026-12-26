@@ -8,8 +8,8 @@ MCP tool descriptions are text the model obeys, so a poisoned or silently change
 |---|---|---|
 | `toolgate-pin` | Pinning library and CLI: canonical hashes, lockfile, drift quarantine, poisoning scanner | [packages/toolgate-pin](packages/toolgate-pin/README.md) |
 | `toolgate-gateway` | The MCP proxy: auth, allowlist, pin check, schema validation, forward, output scan, audit | [packages/toolgate-gateway](packages/toolgate-gateway) |
-| `servicing-agent` | Reusable LangGraph agent used by the evaluation | [packages/servicing-agent](packages/servicing-agent) |
-| Mock enterprise API and MCP servers | Synthetic member data behind `core-read` (7 tools), `core-write` (3), `comms` (2) | [services](services) |
+| `servicing-agent` | Reusable LangGraph agent used by the evaluation | [insurer-stack](https://github.com/sumanth-jag1995/insurer-stack) |
+| Mock enterprise API and MCP servers | Synthetic member data behind `core-read` (7 tools), `core-write` (3), `comms` (2) | [insurer-stack](https://github.com/sumanth-jag1995/insurer-stack) |
 | `toolgate-eval` | Canary exfiltration harness, report and gateway load test | [eval/README.md](eval/README.md) |
 | Terraform | ECS Fargate, RDS, Cognito, budget alarm | [infra/terraform/README.md](infra/terraform/README.md) |
 
@@ -151,16 +151,20 @@ Run the smoke test first, and read how to interpret the tables (including why "n
 
 ## Run locally
 
-Requires Docker and [uv](https://docs.astral.sh/uv/). Run every Python command through `uv run` so it uses the repo's `.venv`.
+Requires Docker, Git and [uv](https://docs.astral.sh/uv/). Run every Python command through `uv run` so it uses the repo's `.venv`.
+
+The mock enterprise API, the MCP servers, the Keycloak realm and the Postgres and Keycloak services live in [insurer-stack](https://github.com/sumanth-jag1995/insurer-stack), pinned to the tag in `stack.version`. Fetch it first; it is cloned into `.stack/` (gitignored), which compose includes.
 
 **Sub-project A: mock enterprise API, three MCP servers, Keycloak.**
 
 ```bash
+uv run python scripts/fetch_stack.py          # first step: clones the pinned stack into .stack/
 uv sync --all-packages
 uv run python scripts/gen_dev_env.py          # writes .env and the Keycloak realm (local only, gitignored)
 docker compose --env-file .env -f infra/docker-compose.yml up -d --build
-uv run python scripts/smoke_a.py              # end-to-end check; exits non-zero on failure
 ```
+
+The end-to-end check of this part, `smoke_a.py`, now lives in insurer-stack.
 
 The `--env-file .env` flag is required: compose interpolates each container's own secrets from it. MCP endpoints are `http://localhost:810{1,2,3}/mcp`, bound to 127.0.0.1, and need a Keycloak bearer token with the matching audience.
 
@@ -173,10 +177,12 @@ docker compose --env-file .env -f infra/docker-compose.yml up -d --build
 uv run python scripts/smoke_b.py                     # end-to-end check; exits non-zero on failure
 ```
 
-If your `.env` predates sub-project B, run the `--add-missing` form and recreate Keycloak so it re-imports the realm: `docker compose --env-file .env -f infra/docker-compose.yml up -d --force-recreate keycloak`.
+If you already have a `.env` from before the stack moved to insurer-stack, fetch the stack and run the `--add-missing` form: the realm is now written inside `.stack/`. If your `.env` predates sub-project B, run the `--add-missing` form and recreate Keycloak so it re-imports the realm: `docker compose --env-file .env -f infra/docker-compose.yml up -d --force-recreate keycloak`.
 
 - **Pins and approvals.** The lockfile is committed. Run `uv run python scripts/pin_servers.py` only when the MCP servers' tools change. Approving a tool change means `toolgate-pin approve` plus a reviewed commit of `policy/toolgate.lock.json`; the gateway hot-reloads it. List open drift reviews with `docker compose --env-file .env -f infra/docker-compose.yml exec gateway toolgate-gateway reviews`.
 - **Traces.** Grafana is at http://localhost:3000 (anonymous, read-only): Explore, the Tempo data source, service name `toolgate-gateway`.
+
+**Moving to a new stack version.** Change the tag in `stack.version` and the three `tag` entries (`mock-enterprise` and `servicing-agent` in `eval/pyproject.toml`, `toolgate-idp` in `packages/toolgate-gateway/pyproject.toml`), run `uv lock`, remove `.stack/`, then run `uv run python scripts/fetch_stack.py`. The generated realm is removed with `.stack/`, so follow with `uv run python scripts/gen_dev_env.py --add-missing`.
 
 **Sub-project D: evaluation.** Needs the stack above and `OPENROUTER_API_KEY` in your shell environment (it is only read by the model client). Free-tier OpenRouter endpoints may log prompts; all data here is synthetic.
 
@@ -193,7 +199,7 @@ The full matrix, resume and quota behaviour, and the fairness rule (direct befor
 
 ## AWS deployment
 
-**Terraform code is validated but has never been applied.** `terraform fmt` and `validate` pass and static tests cover the modules (network, RDS, Cognito, ECS Fargate behind an ALB, a Terraform-managed $25 monthly budget alarm, every resource tagged `project=toolgate`, region `us-east-1`, local state). No `terraform apply` has been run and no AWS account has been used, so none of it is proven on real infrastructure; that is F2. The budget alarm only alerts, it does not stop spend. The scripted path is below; read [infra/terraform/README.md](infra/terraform/README.md) for costs and known limits first.
+**Terraform code is validated but has never been applied.** `terraform fmt` and `validate` pass and static tests cover the modules (network, RDS, Cognito, ECS Fargate behind an ALB, a Terraform-managed $25 monthly budget alarm, every resource tagged `project=toolgate`, region `us-east-1`, local state). No `terraform apply` has been run and no AWS account has been used, so none of it is proven on real infrastructure; that is F2. The budget alarm only alerts, it does not stop spend. The image push builds from `.stack/`, so fetch it first. The scripted path is below; read [infra/terraform/README.md](infra/terraform/README.md) for costs and known limits first.
 
 ```bash
 make aws-up ARGS=--dry-run     # prints the commands, runs nothing

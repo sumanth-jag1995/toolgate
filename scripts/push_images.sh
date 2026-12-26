@@ -11,7 +11,7 @@ REGION="us-east-1"
 DRY=0
 [[ "${1:-}" == "--dry-run" ]] && DRY=1
 
-# image name -> Dockerfile (all build from the repo root)
+# image name -> Dockerfile, relative to context_for <name>
 dockerfile_for() {
   case "$1" in
     mock-api) echo "services/mock-enterprise/Dockerfile" ;;
@@ -21,6 +21,14 @@ dockerfile_for() {
       # Eval targets (Terraform enable_eval_targets); F2 supplies the Dockerfiles.
       if [[ -f "$ROOT/eval/$1/Dockerfile" ]]; then echo "eval/$1/Dockerfile"; fi
       ;;
+  esac
+}
+
+# The mock API and MCP servers build from the fetched insurer-stack.
+context_for() {
+  case "$1" in
+    mock-api | core-read | core-write | comms) echo "$ROOT/.stack" ;;
+    *) echo "$ROOT" ;;
   esac
 }
 
@@ -86,11 +94,11 @@ for n in "${NAMES[@]}"; do
   ref="$url:$TAG"
   if [[ "$n" == "gateway" ]]; then
     base="toolgate-gateway-base:$TAG"
-    run docker build --platform linux/amd64 -f "$ROOT/$(dockerfile_for "$n")" -t "$base" "$ROOT"
+    run docker build --platform linux/amd64 -f "$(context_for "$n")/$(dockerfile_for "$n")" -t "$base" "$(context_for "$n")"
     run docker build --platform linux/amd64 -f "$ROOT/infra/docker/gateway.cloud.Dockerfile" \
       --build-arg "BASE_IMAGE=$base" -t "$ref" "$ROOT"
   else
-    run docker build --platform linux/amd64 -f "$ROOT/$(dockerfile_for "$n")" -t "$ref" "$ROOT"
+    run docker build --platform linux/amd64 -f "$(context_for "$n")/$(dockerfile_for "$n")" -t "$ref" "$(context_for "$n")"
   fi
   run docker push "$ref"
   lines+=("  \"$n\" = \"$ref\"")

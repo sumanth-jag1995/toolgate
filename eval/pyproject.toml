@@ -15,6 +15,9 @@ dependencies = [
     "asyncpg>=0.32.0",
 ]
 
+[project.optional-dependencies]
+bedrock = ["servicing-agent[bedrock]"]
+
 [project.scripts]
 toolgate-eval = "toolgate_eval.cli:main"
 
@@ -26,7 +29,7 @@ build-backend = "hatchling.build"
 packages = ["src/toolgate_eval"]
 
 [tool.uv.sources]
-servicing-agent = { workspace = true }
+servicing-agent = { git = "https://github.com/sumanth-jag1995/insurer-stack.git", tag = "v0.1.0-rc1", subdirectory = "packages/servicing-agent" }
 toolgate-pin = { workspace = true }
 toolgate-gateway = { workspace = true }
-mock-enterprise = { workspace = true }
+mock-enterprise = { git = "https://github.com/sumanth-jag1995/insurer-stack.git", tag = "v0.1.0-rc1", subdirectory = "services/mock-enterprise" }

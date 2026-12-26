@@ -13,6 +13,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v5
+      - run: python scripts/fetch_stack.py
       - run: uv sync --all-packages --all-extras
       - run: uv run ruff check
       - run: uv run ruff format --check

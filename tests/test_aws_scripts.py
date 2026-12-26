@@ -106,8 +106,8 @@ def test_aws_up_dry_run_two_stage_ordering(forbidden: Path):
 def test_push_images_dry_run_names_and_dockerfiles(forbidden: Path):
     out = _run("push_images.sh", ["--dry-run"], _env(forbidden)).stdout
     assert _calls(forbidden) == []
-    assert out.count("services/mcp-servers/Dockerfile") == 3
-    assert "services/mock-enterprise/Dockerfile" in out
+    assert out.count(".stack/services/mcp-servers/Dockerfile") == 3
+    assert ".stack/services/mock-enterprise/Dockerfile" in out
     assert "packages/toolgate-gateway/Dockerfile" in out
     assert "evil-server" not in out and "sink" not in out
 
