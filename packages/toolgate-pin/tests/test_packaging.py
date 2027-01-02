@@ -62,7 +62,9 @@ def test_wheel_contains_corpus_and_runs_demo(tmp_path):
     # Prefer the offline uv cache (fast, no network); a fresh machine such as a
     # CI runner has not cached the wheel's dependencies, so fall back to online.
     proc = run_demo("--offline")
-    if "network was disabled" in proc.stderr:
+    # No output means uv failed before the demo started. uv words that error
+    # differently for an empty and a partly filled cache, so it is not checked.
+    if not proc.stdout:
         proc = run_demo()
     assert proc.returncode == 1, proc.stderr
     assert "quarantined get_claim_status (drift)" in proc.stdout
