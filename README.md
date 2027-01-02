@@ -182,7 +182,7 @@ If you already have a `.env` (from before sub-project B, or from before the stac
 - **Pins and approvals.** The lockfile is committed. Run `uv run python scripts/pin_servers.py` only when the MCP servers' tools change. Approving a tool change means `toolgate-pin approve` plus a reviewed commit of `policy/toolgate.lock.json`; the gateway hot-reloads it. List open drift reviews with `docker compose --env-file .env -f infra/docker-compose.yml exec gateway toolgate-gateway reviews`.
 - **Traces.** Grafana is at http://localhost:3000 (anonymous, read-only): Explore, the Tempo data source, service name `toolgate-gateway`.
 
-**Moving to a new stack version.** Change the tag in `stack.version` and the three `tag` entries (`mock-enterprise` and `servicing-agent` in `eval/pyproject.toml`, `toolgate-idp` in `packages/toolgate-gateway/pyproject.toml`), then run these in order. The generator must run before `up`, because Keycloak imports the realm only when its container is created.
+**Moving to a new stack version.** Change the tag in `stack.version` and the three `tag` entries (`mock-enterprise` and `servicing-agent` in `eval/pyproject.toml`, `toolgate-idp` in `packages/toolgate-gateway/pyproject.toml`). If the stack's realm has new client scopes, add them to `mock-enterprise` in `infra/terraform/modules/cognito/variables.tf`; a test compares the two lists. Then run these in order. The generator must run before `up`, because Keycloak imports the realm only when its container is created.
 
 ```bash
 uv lock
@@ -193,6 +193,8 @@ uv run python scripts/gen_dev_env.py --add-missing   # the realm was removed wit
 docker compose --env-file .env -f infra/docker-compose.yml up -d --build
 docker compose --env-file .env -f infra/docker-compose.yml up -d --force-recreate keycloak
 ```
+
+insurer-stack v0.2.0 also has a `policy-servicing` MCP server and an `admin` reset service. Both are off by default, and Toolgate does not use them: neither is in `policy/gateway.yaml`, so no agent can reach their tools through the gateway.
 
 **Sub-project D: evaluation.** Needs the stack above and `OPENROUTER_API_KEY` in your shell environment (it is only read by the model client). Free-tier OpenRouter endpoints may log prompts; all data here is synthetic.
 
