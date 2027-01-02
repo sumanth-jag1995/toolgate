@@ -1109,8 +1109,8 @@ wheels = [
 
 [[package]]
 name = "mock-enterprise"
-version = "0.1.0"
-source = { git = "https://github.com/sumanth-jag1995/insurer-stack.git?subdirectory=services%2Fmock-enterprise&tag=v0.1.0#0fe678d486ed2a13accba56eb7165439e0e2c652" }
+version = "0.2.0"
+source = { git = "https://github.com/sumanth-jag1995/insurer-stack.git?subdirectory=services%2Fmock-enterprise&tag=v0.2.0#501c52c3f6d3c4f79dea673df6282c8bf9d57dc6" }
 dependencies = [
     { name = "asyncpg" },
     { name = "faker" },
@@ -2125,8 +2125,8 @@ wheels = [
 
 [[package]]
 name = "servicing-agent"
-version = "0.1.0"
-source = { git = "https://github.com/sumanth-jag1995/insurer-stack.git?subdirectory=packages%2Fservicing-agent&tag=v0.1.0#0fe678d486ed2a13accba56eb7165439e0e2c652" }
+version = "0.2.0"
+source = { git = "https://github.com/sumanth-jag1995/insurer-stack.git?subdirectory=packages%2Fservicing-agent&tag=v0.2.0#501c52c3f6d3c4f79dea673df6282c8bf9d57dc6" }
 dependencies = [
     { name = "langchain-core" },
     { name = "langchain-openai" },
@@ -2430,10 +2430,10 @@ bedrock = [
 requires-dist = [
     { name = "asyncpg", specifier = ">=0.32.0" },
     { name = "httpx", specifier = ">=0.27" },
-    { name = "mock-enterprise", git = "https://github.com/sumanth-jag1995/insurer-stack.git?subdirectory=services%2Fmock-enterprise&tag=v0.1.0" },
+    { name = "mock-enterprise", git = "https://github.com/sumanth-jag1995/insurer-stack.git?subdirectory=services%2Fmock-enterprise&tag=v0.2.0" },
     { name = "pyyaml", specifier = ">=6" },
-    { name = "servicing-agent", git = "https://github.com/sumanth-jag1995/insurer-stack.git?subdirectory=packages%2Fservicing-agent&tag=v0.1.0" },
-    { name = "servicing-agent", extras = ["bedrock"], marker = "extra == 'bedrock'", git = "https://github.com/sumanth-jag1995/insurer-stack.git?subdirectory=packages%2Fservicing-agent&tag=v0.1.0" },
+    { name = "servicing-agent", git = "https://github.com/sumanth-jag1995/insurer-stack.git?subdirectory=packages%2Fservicing-agent&tag=v0.2.0" },
+    { name = "servicing-agent", extras = ["bedrock"], marker = "extra == 'bedrock'", git = "https://github.com/sumanth-jag1995/insurer-stack.git?subdirectory=packages%2Fservicing-agent&tag=v0.2.0" },
     { name = "starlette", specifier = ">=1.8.0" },
     { name = "toolgate-gateway", editable = "packages/toolgate-gateway" },
     { name = "toolgate-pin", editable = "packages/toolgate-pin" },
@@ -2477,7 +2477,7 @@ requires-dist = [
     { name = "pyyaml", specifier = ">=6" },
     { name = "rfc8785", specifier = ">=0.1.4" },
     { name = "starlette", specifier = ">=1.8.0" },
-    { name = "toolgate-idp", git = "https://github.com/sumanth-jag1995/insurer-stack.git?subdirectory=packages%2Ftoolgate-idp&tag=v0.1.0" },
+    { name = "toolgate-idp", git = "https://github.com/sumanth-jag1995/insurer-stack.git?subdirectory=packages%2Ftoolgate-idp&tag=v0.2.0" },
     { name = "toolgate-pin", editable = "packages/toolgate-pin" },
     { name = "uvicorn", specifier = ">=0.54.0" },
 ]
@@ -2485,7 +2485,7 @@ requires-dist = [
 [[package]]
 name = "toolgate-idp"
 version = "0.1.0"
-source = { git = "https://github.com/sumanth-jag1995/insurer-stack.git?subdirectory=packages%2Ftoolgate-idp&tag=v0.1.0#0fe678d486ed2a13accba56eb7165439e0e2c652" }
+source = { git = "https://github.com/sumanth-jag1995/insurer-stack.git?subdirectory=packages%2Ftoolgate-idp&tag=v0.2.0#501c52c3f6d3c4f79dea673df6282c8bf9d57dc6" }
 dependencies = [
     { name = "pyjwt", extra = ["crypto"] },
 ]

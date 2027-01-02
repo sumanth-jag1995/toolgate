@@ -4,7 +4,7 @@ variable "region" {
 
 # Resource servers mirror the Keycloak audiences. toolgate-gateway, core-read,
 # core-write and comms each expose one `invoke` scope; mock-enterprise carries
-# the eight client scopes from insurer-stack's infra/keycloak/toolgate-realm.template.json.
+# the nine client scopes from insurer-stack's infra/keycloak/toolgate-realm.template.json.
 variable "resource_servers" {
   type = map(list(string))
   default = {
@@ -14,7 +14,7 @@ variable "resource_servers" {
     "comms"            = ["invoke"]
     "mock-enterprise" = [
       "members:read", "policies:read", "claims:read", "payments:read", "comms:read",
-      "claims:write", "members:write", "comms:write",
+      "claims:write", "members:write", "policies:write", "comms:write",
     ]
   }
 }
